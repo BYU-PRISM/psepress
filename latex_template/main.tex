@@ -34,11 +34,8 @@ and adaptations must be shared under the same terms. See
 
 \renewcommand{\HeaderArticleType}{Original Research Article}
 \renewcommand{\HeaderReviewType}{Peer Reviewed Conference Proceeding}
-% Conference selector. Built-in choices are:
-%   escape-37-2027, pse-2027, and focapo-cpc-2027.
+% Conference supplied by PSE Press.
 \PSESelectConference{escape-37-2027}
-% For another conference, replace the selector above with, for example:
-% \PSESetConference{Conference Name}{City, Country, 6-9 June 2027}
 \renewcommand{\FooterJournalInfo}{Syst Control Trans V:XXXX-YYYY (2027)}
 \renewcommand{\FirstPageFooterID}{[DOI\_DoNotChange]}
 \renewcommand{\BodyPageFooterID}{[LAPSE\_DoNotChange]}
@@ -103,13 +100,12 @@ needs both columns. In the review build there is only one column, so \texttt{fig
 \begin{table*}[t]
   \centering
   \footnotesize
-  \caption{Example of a page-width table with a grouped heading.}
+  \caption{Example of a page-width table.}
   \label{tab:wide-example}
   \begin{tabularx}{17cm}{lXX}
     \toprule
     Case & Method & Interpretation \\
     \midrule
-    \multicolumn{3}{l}{\emph{Group of related cases}} \\
     A & A description of the first method & The first result and its context \\
     B & A description of the second method & The second result and its context \\
     \bottomrule

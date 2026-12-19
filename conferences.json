@@ -1,0 +1,26 @@
+{
+  "escape-37-2027": {
+    "label": "ESCAPE 37",
+    "name": "ESCAPE 37 - European Symposium on Computer Aided Process Engineering",
+    "location": "Trondheim, Norway, 6-9 June 2027",
+    "template": "template.docx"
+  },
+  "pse-2027": {
+    "label": "PSE 2027",
+    "name": "PSE 2027 – Process Systems Engineering",
+    "location": "Mexico City, Mexico, 13-17 June 2027",
+    "template": "Word_templates/PSE-2027-Peer-Reviewed-Paper.docx"
+  },
+  "focapo-cpc-2027": {
+    "label": "FOCAPO-CPC 2027",
+    "name": "FOCAPO-CPC 2027",
+    "location": "Tucson, Arizona, USA, 10-14 January 2027",
+    "template": "Word_templates/FOCAPO-CPC-2027-Peer-Reviewed-Paper.docx"
+  },
+  "efce-ai-pse-2027": {
+    "label": "1st EFCE AI for PSE",
+    "name": "1st EFCE Forum on AI for Process Systems Engineering",
+    "location": "Trondheim, Norway, 10 June 2027",
+    "template": "Word_templates/EFCE-AI-PSE-2027-Full-Paper.docx"
+  }
+}

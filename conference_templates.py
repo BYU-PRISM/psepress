@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 import io
+import json
 import re
 import unicodedata
 import zipfile
@@ -47,20 +48,33 @@ class ConferenceInfo:
     location: str
 
 
-CONFERENCE_PRESETS: dict[str, ConferenceInfo] = {
-    "escape-37-2027": ConferenceInfo(
-        name="ESCAPE 37 - European Symposium on Computer Aided Process Engineering",
-        location="Trondheim, Norway, 6-9 June 2027",
-    ),
-    "pse-2027": ConferenceInfo(
-        name="PSE 2027 – Process Systems Engineering",
-        location="Mexico City, Mexico, 13-17 June 2027",
-    ),
-    "focapo-cpc-2027": ConferenceInfo(
-        name="FOCAPO-CPC 2027",
-        location="Tucson, Arizona, USA, 10-14 January 2027",
-    ),
+ROOT = Path(__file__).resolve().parent
+CATALOG = json.loads((ROOT / "conferences.json").read_text(encoding="utf-8"))
+CONFERENCE_PRESETS = {
+    key: ConferenceInfo(item["name"], item["location"]) for key, item in CATALOG.items()
 }
+
+
+def word_template(selection: str) -> Path:
+    # Only the offline custom and LaTeX modes use a generic starting point.
+    if selection in (CUSTOM_CONFERENCE_KEY, LATEX_CONFERENCE_KEY):
+        selection = DEFAULT_CONFERENCE_KEY
+    return ROOT / CATALOG[selection]["template"]
+
+
+def latex_archive(selection: str) -> bytes:
+    """Package the editable sources, including the same keyword file as the UI."""
+    conference = CONFERENCE_PRESETS[selection]
+    base = ROOT / "latex_template"
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        main = (base / LATEX_MAIN_PATH).read_text(encoding="utf-8")
+        archive.writestr(LATEX_MAIN_PATH, update_latex_main_conference(main, conference))
+        archive.write(ROOT / "PSEkeywords.txt", "PSEkeywords.txt")
+        for pattern in ("*.cls", "*.sty", "*.bib", "fonts/*.ttf", "media/*.png"):
+            for path in sorted(base.glob(pattern)):
+                archive.write(path, path.relative_to(base))
+    return output.getvalue()
 
 
 def normalize_header_text(value: str) -> str:

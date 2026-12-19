@@ -169,10 +169,20 @@ A & B & C \\
             self.assertEqual(spacing.get(qn('w', 'lineRule')), 'auto')
             self.assertTrue(root.findall('.//m:oMath', NS))
             columns = [x.get(qn('w', 'num')) for x in root.findall('.//w:sectPr/w:cols', NS)]
-            self.assertEqual(columns[-3:], ['2', '1', '2'])
-            sections = root.findall('.//w:sectPr', NS)
-            self.assertIsNotNone(sections[0].find('w:titlePg', NS))
-            self.assertTrue(all(section.find('w:titlePg', NS) is None for section in sections[1:]))
+            self.assertEqual(len(columns), 2)
+            self.assertEqual(columns[-1], "2")
+            anchor = root.find(".//wp:anchor", NS)
+            self.assertEqual(anchor.find("wp:extent", NS).get("cx"), "6300000")
+            for axis, alignment in (("H", "left"), ("V", "top")):
+                pos = anchor.find(f"wp:position{axis}", NS)
+                self.assertEqual(pos.get("relativeFrom"), "margin")
+                self.assertEqual(pos.findtext("wp:align", namespaces=NS), alignment)
+            box = anchor.find(".//w:txbxContent", NS)
+            self.assertIs(box.find("w:tbl", NS), table)
+            self.assertEqual(table.find("w:tblPr/w:tblW", NS).get(qn("w", "w")), "9638")
+            self.assertEqual(box.find("w:p/w:pPr/w:pStyle", NS).get(qn("w", "val")), "PSETableCaption")
+            self.assertIsNone(box.find("w:p/w:r/w:rPr/w:sz", NS))
+            self.assertEqual(table.find(".//w:r/w:rPr/w:sz", NS).get(qn("w", "val")), "16")
             for p in root.findall('.//w:p', NS):
                 style = p.find('w:pPr/w:pStyle', NS)
                 if style is not None and style.get(qn('w', 'val')) == 'PSETableCaption':

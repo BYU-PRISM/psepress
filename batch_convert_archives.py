@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import io
 import secrets
 import shutil
 import zipfile
@@ -16,12 +15,10 @@ from conference_templates import (
     LATEX_CONFERENCE_KEY,
     ConferenceInfo,
     resolve_conference_selection,
+    word_template,
 )
 from latex_to_word import DocxTemplateConverter
-
-
-APP_DIR = Path(__file__).resolve().parent
-DEFAULT_TEMPLATE = APP_DIR / "template.docx"
+from manuscript import default_tex_choice, safe_extract_archive, visible_tex_members
 
 
 @dataclass
@@ -41,8 +38,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", required=True, help="Folder where DOCX files should be written.")
     parser.add_argument(
         "--template",
-        default=str(DEFAULT_TEMPLATE),
-        help="Path to the Word template DOCX. Defaults to template.docx in the app directory.",
+        help="Override the conference Word template.",
     )
     parser.add_argument(
         "--pattern",
@@ -75,53 +71,6 @@ def parse_args() -> argparse.Namespace:
         help="Custom conference location and dates, as they should appear in the Word header.",
     )
     return parser.parse_args()
-
-
-def visible_tex_members(archive_bytes: bytes) -> list[str]:
-    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
-        members: list[str] = []
-        for info in archive.infolist():
-            if info.is_dir():
-                continue
-            rel_path = PurePosixPath(info.filename)
-            if "__MACOSX" in rel_path.parts:
-                continue
-            if rel_path.name.startswith("."):
-                continue
-            if rel_path.suffix.lower() == ".tex":
-                members.append(str(rel_path))
-    return sorted(set(members))
-
-
-def default_tex_choice(options: list[str]) -> str:
-    for preferred in ("main.tex", "template.tex"):
-        for option in options:
-            if PurePosixPath(option).name == preferred:
-                return option
-    return options[0]
-
-
-def safe_extract_archive(archive_bytes: bytes, destination: Path) -> None:
-    destination = destination.resolve()
-    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
-        for info in archive.infolist():
-            rel_path = PurePosixPath(info.filename)
-            if not rel_path.parts:
-                continue
-            if "__MACOSX" in rel_path.parts:
-                continue
-
-            target_path = destination.joinpath(*rel_path.parts).resolve()
-            if destination not in (target_path, *target_path.parents):
-                raise ValueError(f"Unsafe archive path: {info.filename}")
-
-            if info.is_dir():
-                target_path.mkdir(parents=True, exist_ok=True)
-                continue
-
-            target_path.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(info) as source, target_path.open("wb") as sink:
-                sink.write(source.read())
 
 
 def convert_archive(
@@ -160,6 +109,7 @@ def convert_archive(
         DocxTemplateConverter(
             template_path=template_path,
             tex_path=tex_path,
+            project_root=extract_root,
             output_path=output_path,
             conference=conference,
         ).convert()
@@ -206,7 +156,7 @@ def main() -> None:
     args = parse_args()
     input_dir = Path(args.input_dir).resolve()
     output_dir = Path(args.output_dir).resolve()
-    template_path = Path(args.template).resolve()
+    template_path = Path(args.template).resolve() if args.template else word_template(args.conference)
     report_path = Path(args.report).resolve() if args.report else output_dir / "conversion-report.csv"
     temp_root = output_dir / ".psepress_tmp"
 

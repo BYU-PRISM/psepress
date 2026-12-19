@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LaTeX Templates &amp; LaTeX to Word | PSE Press</title>
+  <link rel="icon" href="/pse-press.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><div class="wrap">
+    <img src="/pse-press.png" alt="PSE Press" height="54">
+    <img src="/systems-control-transactions.png" alt="Systems &amp; Control Transactions" height="48">
+    <a href="#workflow">Submission guide ↓</a>
+  </div></header>
+  <main class="wrap">
+    <h1>LaTeX Templates <em>&amp;</em> LaTeX to Word</h1>
+    <p class="intro">Download LaTeX templates for your Journal or Conference, or convert a LaTeX project archive into a Word manuscript while preserving the PSE Press structure.</p>
+    <div class="tools">
+      <section>
+        <h2>Conference template</h2>
+        <label for="conference">Conference</label>
+        <select id="conference"></select>
+        <div class="details">
+          <strong id="name"></strong>
+          <p id="location"></p>
+        </div>
+        <a class="button outline" id="template" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          Download LaTeX template (.zip)
+        </a>
+      </section>
+      <section>
+        <h2>Convert to Word</h2>
+        <p id="target"></p>
+        <label id="drop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg>
+          <span id="filename">Choose a project ZIP or drop it here</span>
+          <small>Include .tex files, figures and bibliography</small>
+          <input id="file" type="file" accept=".zip" aria-label="LaTeX project ZIP">
+        </label>
+        <div id="options" hidden>
+          <label for="source">TeX file to convert</label><select id="source"></select>
+          <label class="toggle"><input type="checkbox" id="override"> Replace manuscript keywords</label>
+          <div id="keywords" hidden>
+            <label for="suggestions">Recommended keywords</label>
+            <select id="suggestions" multiple size="5"></select>
+            <label for="other">Other keywords</label>
+            <input type="text" id="other" placeholder="Separate with commas">
+          </div>
+        </div>
+        <button class="button" id="convert" disabled>Convert to Word</button>
+        <p id="status" role="status"></p>
+        <a class="button" id="download" hidden download>Download Word document</a>
+        <small class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Your manuscript stays in this browser.</small>
+      </section>
+    </div>
+    <section id="workflow">
+      <h2>Recommended workflow</h2>
+      <ol>
+        <li>Write in LaTeX locally or on Overleaf.</li>
+        <li>Generate a PDF for review.</li>
+        <li>Convert your project ZIP to Word here.</li>
+        <li>Check formatting and pagination in Word.</li>
+        <li>Submit the <strong>.docx file</strong> to the conference.</li>
+      </ol>
+    </section>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

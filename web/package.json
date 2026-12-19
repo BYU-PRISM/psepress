@@ -1,0 +1,19 @@
+{
+  "name": "psepress-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "prebuild": "node prepare.mjs",
+    "predev": "node prepare.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "fflate": "0.8.4",
+    "pyodide": "314.0.8",
+    "vite": "8.4.4"
+  }
+}

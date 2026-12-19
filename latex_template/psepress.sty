@@ -270,10 +270,15 @@ and adaptations must be shared under the same terms. See
     {FOCAPO-CPC 2027}%
     {Tucson, Arizona, USA, 10-14 January 2027}%
 }
+\expandafter\def\csname pseconference@efce-ai-pse-2027\endcsname{%
+  \PSESetConference
+    {1st EFCE Forum on AI for Process Systems Engineering}%
+    {Trondheim, Norway, 10 June 2027}%
+}
 \newcommand{\PSESelectConference}[1]{%
   \@ifundefined{pseconference@#1}{%
     \PackageError{psepress}{Unknown conference preset `#1'}%
-      {Use escape-37-2027, pse-2027, focapo-cpc-2027, or \string\PSESetConference.}%
+      {Use escape-37-2027, pse-2027, focapo-cpc-2027, efce-ai-pse-2027, or \string\PSESetConference.}%
   }{%
     \csname pseconference@#1\endcsname
   }%
@@ -323,7 +328,7 @@ and adaptations must be shared under the same terms. See
 }
 
 \newcommand{\psearticleheadermetadata}{%
-  \begin{minipage}[b]{4.55cm}%
+  \begin{minipage}[b]{\dimexpr\linewidth-1.34cm\relax}%
     \raggedleft
     {\psefooterfont\bfseries \HeaderArticleType\par}%
     {\psefooterfont\itshape \HeaderReviewType\par}%
@@ -333,7 +338,7 @@ and adaptations must be shared under the same terms. See
 }
 
 \newcommand{\psearticlerightheader}{%
-  \begin{minipage}[b]{6.2cm}%
+  \begin{minipage}[b]{\dimexpr\linewidth-5.95cm\relax}%
     \raggedleft
     \psearticleheadermetadata\hspace{0.22cm}%
     \raisebox{\psearticlepressraise}[0pt][0pt]{\includegraphics[width=1.11cm]{pse-press.png}}%

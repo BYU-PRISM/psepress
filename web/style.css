@@ -1,0 +1,60 @@
+@font-face { font-family: Inter; src: url(../latex_template/fonts/Inter-Regular.ttf) }
+@font-face { font-family: Inter; font-weight: 700; src: url(../latex_template/fonts/Inter-Bold.ttf) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root { --ink: #122f45; --teal: #08756c; --line: #d6e1e6; --blue: #075497 }
+body { margin: 0; background: #f5f8fa; font: 15px/1.55 Inter, sans-serif; color: var(--ink) }
+.wrap { width: min(100% - 48px, 1050px); margin: auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+header .wrap { display: flex; align-items: center; gap: 22px; padding-block: 16px }
+header img + img { border-left: 1px solid var(--line); padding-left: 20px }
+header a { margin-left: auto; color: var(--blue); text-decoration: none; font-weight: bold; font-size: 14px }
+header a:hover { text-decoration: underline }
+h1 { font: normal clamp(34px, 4.6vw, 56px)/1.1 Georgia, serif; letter-spacing: -.035em; margin: 46px 0 14px }
+em { color: var(--teal) }
+p { margin: 0; color: #496073 }
+.intro { max-width: 770px; font-size: 17px }
+.tools { display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: start; margin-top: 34px }
+.tools section { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 28px 30px; min-width: 0; box-shadow: 0 4px 12px #18384a05 }
+h2 { font-size: 22px; letter-spacing: -.035em; margin: 0 0 16px }
+label { display: block; margin: 16px 0 6px; font-weight: bold; font-size: 14px }
+select, input[type=text] { width: 100%; color: inherit; background: white; font: inherit; border: 1px solid #abbecb; border-radius: 7px; padding: 12px }
+.details { min-height: 127px; padding-top: 18px }
+.details p { margin-top: 6px; font-size: 14px }
+.button { border-radius: 8px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; background: var(--blue); color: white; font: inherit; font-weight: bold; text-decoration: none; text-align: center; border: 1px solid var(--blue); padding: 12px; cursor: pointer }
+.outline { color: var(--blue); background: white }
+.button:hover:enabled, a.button:hover { background: #063c71; color: white }
+button:disabled { cursor: default; border-color: #dfE8ee; color: #536b7b; background: #e8eff4 }
+svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round }
+#target { margin-top: -12px; font-size: 14px }
+#drop { position: relative; display: grid; gap: 4px; justify-items: center; text-align: center; padding: 22px 12px; border: 1.5px dashed #63a7a4; border-radius: 9px; background: #f3fbfa; color: var(--teal); overflow-wrap: anywhere }
+#drop:hover, #drop.active { background: #e4f7f4 }
+#drop:focus-within { outline: 2px solid var(--blue) }
+#drop svg { width: 26px; height: 26px; margin-bottom: 4px }
+#file { opacity: 0; position: absolute; inset: 0; width: 100%; cursor: pointer }
+small { color: #52697a; font-weight: normal; font-size: 13px }
+.toggle, .privacy { display: flex; align-items: center; gap: 6px }
+.privacy { margin-top: 12px; justify-content: center }
+.privacy svg { height: 15px; width: 15px }
+#convert, #download { margin-top: 18px }
+#status:not(:empty) { margin-top: 12px; font-size: 14px; overflow-wrap: anywhere }
+.error { color: #a93021 }
+#workflow { margin: 38px 0 54px }
+ol { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; padding: 0; counter-reset: step }
+li { color: #30495f; font-size: 14px; border-top: 2px solid #bfdbdc; padding-top: 12px }
+li::before { display: block; counter-increment: step; content: counter(step, decimal-leading-zero); color: var(--teal); font-weight: bold; margin-bottom: 4px }
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 32px) }
+  header .wrap { gap: 12px }
+  header img { height: 42px }
+  header img + img { height: 34px; padding-left: 10px }
+  header a { font-size: 12px; text-align: right }
+  h1 { margin-top: 28px }
+  .intro { font-size: 15px }
+  .tools, ol { grid-template-columns: 1fr; gap: 14px }
+  .tools { margin-top: 24px }
+  .tools section { padding: 20px }
+  .details { min-height: 0; padding-bottom: 20px }
+  li::before { display: inline-block; margin-right: 10px }
+  .button { font-size: 14px }
+}

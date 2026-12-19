@@ -21,6 +21,7 @@ from conference_templates import (
     LATEX_CONFERENCE_KEY,
     ConferenceInfo,
     resolve_conference_selection,
+    word_template,
     update_conference_header_entries,
     validate_conference,
 )
@@ -33,6 +34,7 @@ WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 PIC_NS = "http://schemas.openxmlformats.org/drawingml/2006/picture"
 W14_NS = "http://schemas.microsoft.com/office/word/2010/wordml"
+WPS_NS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
 WP14_NS = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing"
 MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 W15_NS = "http://schemas.microsoft.com/office/word/2012/wordml"
@@ -57,6 +59,7 @@ NS = {
     "r": R_NS,
     "rel": REL_NS,
     "ct": CT_NS,
+    "wps": WPS_NS,
     "wp": WP_NS,
     "a": A_NS,
     "pic": PIC_NS,
@@ -69,6 +72,7 @@ NS = {
 for prefix, uri in (
     ("w", W_NS),
     ("r", R_NS),
+    ("wps", WPS_NS),
     ("wp", WP_NS),
     ("a", A_NS),
     ("pic", PIC_NS),
@@ -389,7 +393,14 @@ def clean_bib_value(value: str) -> str:
     return decode_latex_text(value)
 
 
-def load_latex_source(tex_path: Path, seen: set[Path] | None = None) -> str:
+def project_file(path: Path, root: Path | None) -> Path:
+    path = path.resolve()
+    if root is not None and not path.is_relative_to(root):
+        raise ValueError("Manuscript references must stay inside the uploaded project.")
+    return path
+
+
+def load_latex_source(tex_path: Path, seen: set[Path] | None = None, root: Path | None = None) -> str:
     tex_path = tex_path.resolve()
     if seen is None:
         seen = set()
@@ -406,10 +417,10 @@ def load_latex_source(tex_path: Path, seen: set[Path] | None = None) -> str:
         target = Path(raw_target)
         if target.suffix == "":
             target = target.with_suffix(".tex")
-        target_path = (tex_path.parent / target).resolve()
+        target_path = project_file(tex_path.parent / target, root)
         if not target_path.is_file():
             return match.group(0)
-        return load_latex_source(target_path, seen)
+        return load_latex_source(target_path, seen, root)
 
     return re.sub(r"\\(?:input|include)\{([^}]+)\}", replace, text)
 @dataclass
@@ -1157,14 +1168,14 @@ class LatexParser:
         "BodyPageFooterID",
     ]
 
-    def __init__(self, tex_path: Path):
+    def __init__(self, tex_path: Path, project_root: Path | None = None):
         self.tex_path = tex_path
-        self.text = strip_comment_environments(load_latex_source(tex_path))
+        self.text = strip_comment_environments(load_latex_source(tex_path, root=project_root))
         self.active_text = strip_comments(self.text)
         self.metadata = {key: extract_command_body(self.active_text, key) or "" for key in self.METADATA_KEYS}
         self._apply_conference_commands()
         self.document_body = self._resolve_macros(self._extract_document_body())
-        self.bib_path = self._extract_bib_path()
+        self.bib_path = project_file(self._extract_bib_path(), project_root)
         self.active_document_body = strip_comments(strip_comment_environments(self.document_body))
         self.nocite_all = re.search(r"\\nocite\s*\{\s*\*\s*\}", self.active_document_body) is not None
 
@@ -1967,7 +1978,7 @@ def raster_image_for_eps(path: Path) -> Path:
     return png_path.resolve()
 
 
-def resolve_image_path(base_dir: Path, image_ref: str) -> Path:
+def resolve_image_path(base_dir: Path, image_ref: str, root: Path | None = None) -> Path:
     raw = image_ref.strip()
     candidate = Path(raw)
     search_paths: list[Path] = []
@@ -1983,6 +1994,8 @@ def resolve_image_path(base_dir: Path, image_ref: str) -> Path:
                 base_dir.parent / "media" / raw,
             ]
         )
+    if root is not None:
+        search_paths = [path for path in search_paths if path.resolve().is_relative_to(root)]
     if candidate.suffix:
         for path in search_paths:
             if path.exists():
@@ -2015,7 +2028,7 @@ def compute_column_widths(
     widths = [minimum] * col_count
     if compact and min(scores) <= 5 < max(scores):
         # Reserve only the space short labels need at 8 pt and give prose the rest.
-        compact_widths = [max(350, 80 + score * 80) if score <= 5 else minimum for score in scores]
+        compact_widths = [max(350, 80 + score * 106) if score <= 5 else minimum for score in scores]
         if sum(compact_widths) < total_width:
             widths = compact_widths
             scores = [score if score > 5 else 0 for score in scores]
@@ -2237,11 +2250,13 @@ class DocxTemplateConverter:
         tex_path: Path,
         output_path: Path,
         conference: ConferenceInfo | None = None,
+        project_root: Path | None = None,
     ):
+        self.project_root = project_root.resolve() if project_root else None
         self.template_path = template_path
         self.tex_path = tex_path
         self.output_path = output_path
-        self.parsed = LatexParser(tex_path).parse()
+        self.parsed = LatexParser(tex_path, self.project_root).parse()
         self.bib_entries = BibParser.parse(self.parsed.bib_path)
         self.citation_numbers: dict[str, int] = {}
         self.reference_numbers: dict[str, str] = {}
@@ -2262,6 +2277,7 @@ class DocxTemplateConverter:
         self.figure_paragraph_template: ET.Element | None = None
         self.cc_logo_paragraph_template: ET.Element | None = None
         self.equation_ppr_template: ET.Element | None = None
+        self.table_anchor: ET.Element | None = None
         self.sample_table_pr: ET.Element | None = None
         self.rel_root: ET.Element | None = None
         self.hyperlinks: dict[str, str] = {}
@@ -2288,29 +2304,20 @@ class DocxTemplateConverter:
         package_entries["word/document.xml"] = serialize_document_xml(doc_tree.getroot())
         package_entries["word/_rels/document.xml.rels"] = serialize_xml(rel_tree.getroot(), default_namespace=REL_NS)
         package_entries["[Content_Types].xml"] = serialize_xml(content_tree.getroot(), default_namespace=CT_NS)
-        update_conference_header_entries(package_entries, self.conference)
+        # Preserve the typesetter's runs, tabs and positioning in approved headers.
+        if not any(self.conference == info and self.template_path.resolve() == word_template(key)
+                   for key, info in CONFERENCE_PRESETS.items()):
+            update_conference_header_entries(package_entries, self.conference)
         for name, data in list(package_entries.items()):
-            if not (name.startswith("word/header") and name.endswith(".xml")):
-                continue
-            root = ET.fromstring(data)
-            for paragraph in root.findall(".//w:p", NS):
-                text = "".join(node.text or "" for node in paragraph.findall(".//w:t", NS))
-                if text.strip() in {"[Remaining Page s]", "[Remaining Page Headers]"}:
-                    for node in paragraph.findall(".//w:t", NS):
-                        node.text = ""
-                if text.strip() in {"Original Research Article", "Peer Reviewed Conference Proceeding"}:
-                    for run in paragraph.findall("w:r", NS):
-                        for tab in run.findall("w:tab", NS):
-                            run.remove(tab)
-                    props = paragraph.find("w:pPr", NS)
-                    if props is None:
-                        props = ET.SubElement(paragraph, qn("w", "pPr"))
-                    for tag, attribute, value in [("jc", "val", "right"), ("ind", "right", "900")]:
-                        node = props.find(qn("w", tag))
-                        if node is None:
-                            node = ET.SubElement(props, qn("w", tag))
-                        node.set(qn("w", attribute), value)
-            package_entries[name] = serialize_xml(root, root_namespaces=root_namespace_declarations(data))
+            if name.startswith("word/header") and name.endswith(".xml") and b"[Remaining Page" in data:
+                root = ET.fromstring(data)
+                for paragraph in root.findall(".//w:p", NS):
+                    nodes = paragraph.findall(".//w:t", NS)
+                    text = "".join(node.text or "" for node in nodes)
+                    if text.strip() in {"[Remaining Page s]", "[Remaining Page Headers]"}:
+                        for node in nodes:
+                            node.text = ""
+                package_entries[name] = serialize_xml(root, root_namespaces=root_namespace_declarations(data))
         cleanup_docx_package(package_entries)
 
         with zipfile.ZipFile(self.output_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -2322,6 +2329,8 @@ class DocxTemplateConverter:
         body = document.find("w:body", NS)
         if body is None:
             raise ValueError("Template DOCX is missing the document body.")
+        self.table_anchor = next((anchor for anchor in body.findall(".//wp:anchor", NS)
+                                  if anchor.find(".//wps:txbx", NS) is not None), None)
         table = body.find("w:tbl", NS)
         if table is not None:
             self.sample_table_pr = copy.deepcopy(table.find("w:tblPr", NS))
@@ -2407,7 +2416,7 @@ class DocxTemplateConverter:
                 body.append(self._paragraph_from_block(block))
             elif isinstance(block, FigureBlock):
                 figure_index += 1
-                image_path = resolve_image_path(self.tex_path.parent, block.path)
+                image_path = resolve_image_path(self.tex_path.parent, block.path, self.project_root)
                 rel_id = media.add_image(image_path)
                 body.append(self._figure_paragraph(rel_id, image_path, block.width_hint, block.wide))
                 caption_runs = [RunSpec(f"Figure {figure_index}. ", bold=True)]
@@ -2417,8 +2426,6 @@ class DocxTemplateConverter:
                 table_index += 1
                 caption_runs = [RunSpec(f"Table {table_index}: ", bold=True)]
                 caption_runs.extend(self.inline.to_runs(block.caption.lstrip()))
-                if block.wide:
-                    body.append(self._table_section_break(2))
                 caption = self._paragraph("PSETableCaption", caption_runs)
                 props = caption.find(qn("w", "pPr"))
                 ET.SubElement(props, qn("w", "keepNext"))
@@ -2426,18 +2433,17 @@ class DocxTemplateConverter:
                 compact = block.wide and block.font_half_points == 16
                 table = self._table_element(block.rows, block.wide, compact=compact)
                 if block.font_half_points is not None:
-                    for element in (caption, table):
-                        for run in element.findall(".//w:r", NS):
-                            props = run.find(qn("w", "rPr"))
-                            if props is None:
-                                props = ET.Element(qn("w", "rPr"))
-                                run.insert(0, props)
-                            size = ET.SubElement(props, qn("w", "sz"))
-                            size.set(qn("w", "val"), str(block.font_half_points))
-                body.append(caption)
-                body.append(table)
+                    # Caption inherits 9 pt from PSE_TableCaption, even with footnotesize cells.
+                    for run in table.findall(".//w:r", NS):
+                        props = run.find(qn("w", "rPr"))
+                        if props is None:
+                            props = ET.Element(qn("w", "rPr"))
+                            run.insert(0, props)
+                        ET.SubElement(props, qn("w", "sz"), {qn("w", "val"): str(block.font_half_points)})
                 if block.wide:
-                    body.append(self._table_section_break(1))
+                    body.append(self._floating_table(caption, table))
+                else:
+                    body.extend((caption, table))
             elif isinstance(block, EquationBlock):
                 equation_index += 1
                 body.append(self._equation_paragraph(block.text, equation_index))
@@ -2455,11 +2461,6 @@ class DocxTemplateConverter:
                 body.append(self._paragraph("PSECopyright", self.inline.to_runs(copyright_text)))
                 body.append(self._copyright_logo_paragraph())
 
-        # A section after a wide table is a continuation, not a new title page.
-        if self.final_section is not None and any(isinstance(block, TableBlock) and block.wide for block in self.parsed.blocks):
-            title_page = self.final_section.find(qn("w", "titlePg"))
-            if title_page is not None:
-                self.final_section.remove(title_page)
         body.append(self.final_section if self.final_section is not None else ET.Element(qn("w", "sectPr")))
 
     def _selected_bib_entries(self) -> list[BibEntry]:
@@ -2790,18 +2791,8 @@ class DocxTemplateConverter:
         return p
 
     def _paragraph_from_block(self, block: ParagraphBlock) -> ET.Element:
-        p = ET.Element(qn("w", "p"))
-        pPr = ET.SubElement(p, qn("w", "pPr"))
-        pStyle = ET.SubElement(pPr, qn("w", "pStyle"))
-        pStyle.set(qn("w", "val"), "PSE_Text")
-        runs = self.inline.to_runs(block.text)
-        for run_spec in runs:
-            if run_spec.math_node is not None:
-                oMath = ET.SubElement(p, qn("m", "oMath"))
-                self._build_math_node(oMath, run_spec.math_node)
-            else:
-                p.append(self._run(run_spec))
-        return p
+        # Word stores the style ID in pStyle, not its display name (PSE_Text).
+        return self._paragraph("PSEText", self.inline.to_runs(block.text))
 
     def _run(self, spec: RunSpec) -> ET.Element:
         run = ET.Element(qn("w", "r"))
@@ -2952,19 +2943,37 @@ class DocxTemplateConverter:
             if edit_attr in node.attrib:
                 node.set(edit_attr, secrets.token_hex(4).upper())
 
-    def _table_section_break(self, columns: int) -> ET.Element:
-        paragraph = ET.Element(qn("w", "p"))
-        props = ET.SubElement(paragraph, qn("w", "pPr"))
-        section = copy.deepcopy(self.final_section)
-        for tag in ("type", "cols"):
-            node = section.find(qn("w", tag))
-            if node is None:
-                node = ET.SubElement(section, qn("w", tag))
-            node.set(qn("w", "val" if tag == "type" else "num"), "continuous" if tag == "type" else str(columns))
-        title_page = section.find(qn("w", "titlePg"))
-        if title_page is not None:
-            section.remove(title_page)
-        props.append(section)
+    def _floating_table(self, caption: ET.Element, table: ET.Element) -> ET.Element:
+        """Reuse the template's editable wide-figure text box, without its sample image."""
+        if self.table_anchor is None:
+            raise ValueError("The Word template needs a floating text box for page-width tables.")
+        anchor = copy.deepcopy(self.table_anchor)
+        for attr in ("anchorId", "editId"):
+            anchor.attrib.pop(qn("wp14", attr), None)
+        shape_id = self._next_docpr_id()
+        anchor.find("wp:docPr", NS).attrib.update(id=str(shape_id), name=f"Table box {shape_id}")
+        anchor.attrib.update(locked="1", allowOverlap="0", behindDoc="0")
+        for axis, align in (("H", "left"), ("V", "top")):
+            position = anchor.find(f"wp:position{axis}", NS)
+            position.clear()
+            position.set("relativeFrom", "margin")
+            ET.SubElement(position, qn("wp", "align")).text = align
+        # Give readers an initial height. Word resizes for wrapped rows and captions.
+        height = round((1.6 + 0.48 * len(table.findall("w:tr", NS))) * EMU_PER_CM)
+        for path in ("wp:extent", ".//wps:spPr/a:xfrm/a:ext"):
+            anchor.find(path, NS).attrib.update(cx=str(round(17.5 * EMU_PER_CM)), cy=str(height))
+        line = anchor.find(".//wps:spPr/a:ln", NS)
+        if line is not None:
+            line.clear()
+            ET.SubElement(line, qn("a", "noFill"))
+        props = anchor.find(".//wps:bodyPr", NS)
+        props.attrib.update(lIns="90000", rIns="90000", anchor="t")
+        props[:] = [ET.Element(qn("a", "spAutoFit"))]
+        content = anchor.find(".//w:txbxContent", NS)
+        content[:] = [caption, table, ET.Element(qn("w", "p"))]
+        paragraph = self._paragraph("PSEText", [])
+        drawing = ET.SubElement(ET.SubElement(paragraph, qn("w", "r")), qn("w", "drawing"))
+        drawing.append(anchor)
         return paragraph
 
     def _table_element(self, rows: list[list[str]], wide: bool = False, *, compact: bool = False) -> ET.Element:
@@ -3076,7 +3085,7 @@ def parse_args() -> argparse.Namespace:
         description="Convert the LaTeX manuscript back into a DOCX that reuses template.docx styling."
     )
     parser.add_argument("--input", default="main.tex", help="Path to the LaTeX file. Defaults to main.tex.")
-    parser.add_argument("--template", default="template.docx", help="Path to the Word template DOCX.")
+    parser.add_argument("--template", help="Override the conference Word template.")
     parser.add_argument("--output", default="main-from-latex.docx", help="Path to the generated DOCX.")
     parser.add_argument(
         "--conference",
@@ -3099,7 +3108,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     tex_path = Path(args.input).resolve()
-    template_path = Path(args.template).resolve()
+    template_path = Path(args.template).resolve() if args.template else word_template(args.conference)
     output_path = Path(args.output).resolve()
     if not tex_path.is_file():
         raise FileNotFoundError(f"LaTeX input not found: {tex_path}")

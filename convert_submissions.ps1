@@ -16,18 +16,17 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-if (-not $Template) {
-    $Template = Join-Path (Split-Path -Parent $PSCommandPath) "template.docx"
-}
-
 $pythonArgs = @(
     (Join-Path (Split-Path -Parent $PSCommandPath) "batch_convert_archives.py"),
     "--input-dir", $InputDir,
     "--output-dir", $OutputDir,
-    "--template", $Template,
     "--pattern", $Pattern,
     "--conference", $Conference
 )
+
+if ($Template) {
+    $pythonArgs += @("--template", $Template)
+}
 
 if ($Report) {
     $pythonArgs += @("--report", $Report)
