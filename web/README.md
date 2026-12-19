@@ -1,4 +1,8 @@
-# PSE Press on Apache
+# PSE Press on GitHub Pages and Apache
+
+## Publish to GitHub Pages
+
+Set **Settings → Pages → Source** to **GitHub Actions** once. Every push to `main` builds the Vite site and runs the browser tests. If they pass, the workflow publishes `web/dist/` to [GitHub Pages](https://byu-prism.github.io/psepress/). Check the [workflow runs](https://github.com/BYU-PRISM/psepress/actions/workflows/static-site.yml) for the deployment result. Manual runs produce the Apache ZIP without publishing.
 
 ## Recommendation
 
@@ -26,7 +30,7 @@ AddType application/wasm .wasm
 
 Edit the source checkout and rebuild. The shared [catalog](../conferences.json) contains each display label, name, location and exact Word file. Keep the keys stable. Replace the appropriate DOCX with the approved copy. Check the sample paragraphs and text box before using a new layout. Change the root [keyword list](../PSEkeywords.txt) once. The interface and all four ZIPs will pick it up. Never edit generated copies under `public/` or `dist/`.
 
-**With GitHub** — In a copy of this repository with Actions enabled, choose **Actions → Build PSE Press website → Run workflow**. Select the branch to test. Download the **psepress-apache** artifact from the completed run and extract it to the test directory. This manual workflow builds and tests the files. It has no publishing credentials.
+**With GitHub** — Choose **Actions → Build PSE Press website → Run workflow**. Select the branch to test. Download the **psepress-apache** artifact from the completed run and extract it to the test directory.
 
 **With Node** — Run in `web/` using Node 22.18 or compatible and npm.
 
