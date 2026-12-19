@@ -1,6 +1,8 @@
 # PSE Press author tools
 
-Use [PSE Press](https://psepress.streamlit.app/) as the author entry point. The Streamlit app and the [static Vite site](web/README.md) use the same conference catalog and LaTeX-to-Word converter.
+**[PSE Press on GitHub Pages](https://byu-prism.github.io/psepress/)** is the preferred site for downloading LaTeX templates and converting manuscripts to Word. Conversion runs in your browser, so your manuscript stays on your device.
+
+If the site is unavailable or conversion fails in your browser, use the **[Streamlit backup](https://psepress.streamlit.app/)**. It uses the same templates and converter, but uploads your project ZIP to the server for processing.
 
 ## Authors
 

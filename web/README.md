@@ -4,9 +4,11 @@
 
 Set **Settings → Pages → Source** to **GitHub Actions** once. Every push to `main` builds the Vite site and runs the browser tests. If they pass, the workflow publishes `web/dist/` to [GitHub Pages](https://byu-prism.github.io/psepress/). Check the [workflow runs](https://github.com/BYU-PRISM/psepress/actions/workflows/static-site.yml) for the deployment result. Manual runs produce the Apache ZIP without publishing.
 
-## Recommendation
+## Author links
 
-Keep the existing Streamlit URL as the author entry point during ESCAPE 37 testing. Try this site under a separate path such as `/psepress-test/`. When the publisher accepts the Word output, choose one production URL for authors and update the conference links together.
+Use [PSE Press on GitHub Pages](https://byu-prism.github.io/psepress/) in conference instructions. Keep the [Streamlit app](https://psepress.streamlit.app/) as a backup for authors who cannot use the browser converter.
+
+## How conversion works
 
 The static site uses JavaScript and Vite for the interface. The converter still runs Python, through [Pyodide in a Web Worker](https://pyodide.org/en/stable/usage/webworker.html). Apache serves files only. There is no Python or Node service, database, application login, or upload endpoint. The ZIP is opened in the browser. Closing the tab or cancelling conversion discards the worker.
 
