@@ -2654,8 +2654,6 @@ class DocxTemplateConverter:
             equation_root = ET.SubElement(paragraph, qn("m", "oMath"))
             self._build_math_node(equation_root, math_node)
         paragraph.append(self._tab_run())
-        paragraph.append(self._tab_run())
-        paragraph.append(self._tab_run())
         paragraph.append(self._tab_text_run(f"({equation_index})"))
         return paragraph
 
