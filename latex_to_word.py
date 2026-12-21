@@ -754,7 +754,25 @@ class LatexMathParser:
         "\\Psi": "\u03a8",
     }
     SPACING_COMMANDS = {"\\,", "\\;", "\\!", "\\:", "\\enspace", "\\quad", "\\qquad", "\\thinspace", "\\medspace"}
-    NOOP_COMMANDS = {"\\limits", "\\nolimits", "\\displaylimits", "\\notag", "\\nonumber"}
+    NOOP_COMMANDS = {
+                    "\\limits", 
+                    "\\nolimits", 
+                    "\\displaylimits", 
+                    "\\notag", 
+                    "\\nonumber",
+                    "\\bigl",
+                    "\\bigr",
+                    "\\Bigl",
+                    "\\Bigr",
+                    "\\biggl",
+                    "\\biggr",
+                    "\\Biggl",
+                    "\\Biggr",
+                    "\\big",
+                    "\\Big",
+                    "\\bigg",
+                    "\\Bigg",
+                    }
 
     def __init__(self, text: str):
         self.tokens = self._tokenize(text)
