@@ -116,4 +116,4 @@ URL. Very long identifier components can still require a fallback break by Word.
 
 The copyright notice stays together with its license logo. Final page
 counts remain dependent on the word processor and installed fonts; export from
-Microsoft Word to verify final pagination.
+Microsoft Word to verify final pagination..
