@@ -41,9 +41,9 @@ st.download_button(
 st.subheader("Recommended workflow")
 st.markdown(
     "1. Prepare your manuscript with the selected template locally or on Overleaf.\n"
-    "2. Generate a PDF and review the layout.\n"
+    "2. Generate a PDF and preview the results. Note the layout may change when converted to Word.\n"
     "3. Convert the LaTeX project ZIP to Word below.\n"
-    "4. Check the formatting in Word, especially wide tables and page breaks.\n"
+    "4. Check the formatting in Word, especially equations, wide tables and page breaks.\n"
     "5. Submit the **.docx file** to the conference system."
 )
 st.divider()
