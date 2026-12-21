@@ -730,6 +730,14 @@ class LatexMathParser:
         "\\rightarrow": "\u2192",
         "\\leftarrow": "\u2190",
         "\\Rightarrow": "\u21d2",
+        "\\leftrightarrow": "\u2194",
+        "\\Leftrightarrow": "\u21d4",
+        "\\rightleftharpoons": "\u21CC",  # ⇌
+        "\\leftrightharpoons": "\u21CB",  # ⇋
+        "\\rightharpoonup": "\u21C0",     # ⇀
+        "\\leftharpoonup": "\u21BC",      # ↼
+        "\\rightharpoondown": "\u21C1",   # ⇁
+        "\\leftharpoondown": "\u21BD",    # ↽
         "\\partial": "\u2202",
         "\\nabla": "\u2207",
         "\\top": "\u22a4",
