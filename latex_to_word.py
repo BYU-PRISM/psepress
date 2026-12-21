@@ -665,7 +665,8 @@ def format_bibtex_name(value: str) -> str:
 
     family_text = decode_latex_text(strip_outer_braces(family))
     given_initials = initials_from_given_names(given)
-    name = f"{given_initials} {family_text}".strip() if given_initials else family_text
+    initials = given_initials.replace(".", "").replace(" ", "")
+    name = f"{family_text} {initials}".strip() if initials else family_text
     suffix_text = decode_latex_text(strip_outer_braces(suffix))
     if suffix_text:
         name = f"{name}, {suffix_text}"
