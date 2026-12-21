@@ -2820,7 +2820,19 @@ class DocxTemplateConverter:
                     run.text = prefix + "\u200b" + re.sub(r"([/.-])(?=.)", r"\1" + "\u200b", identifier)
                 hyperlink = ET.SubElement(p, qn("w", "hyperlink"))
                 hyperlink.set(qn("r", "id"), self._hyperlink_rel(run.hyperlink))
-                hyperlink.append(self._run(run))
+                
+                word_run = self._run(run)
+                
+                rPr = word_run.find(qn("w", "rPr"))
+                if rPr is None:
+                    rPr = ET.Element(qn("w", "rPr"))
+                    word_run.insert(0, rPr)
+                
+                rStyle = ET.Element(qn("w", "rStyle"))
+                rStyle.set(qn("w", "val"), "Hyperlink")
+                rPr.insert(0, rStyle)
+                
+                hyperlink.append(word_run)
             else:
                 p.append(self._run(run))
         return p
