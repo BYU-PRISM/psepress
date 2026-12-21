@@ -2997,7 +2997,7 @@ class DocxTemplateConverter:
             # Initial height includes the picture plus a caption allowance.
             # spAutoFit below allows Word to grow for wrapped captions.
             height = image_height_emu + round(1.6 * EMU_PER_CM)
-            elements = [figure, caption, ET.Element(qn("w", "p"))]
+            elements = [figure, caption]
         for path in ("wp:extent", ".//wps:spPr/a:xfrm/a:ext"):
             extent = anchor.find(path, NS)
             if extent is None:
