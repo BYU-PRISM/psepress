@@ -665,7 +665,8 @@ def format_bibtex_name(value: str) -> str:
 
     family_text = decode_latex_text(strip_outer_braces(family))
     given_initials = initials_from_given_names(given)
-    name = f"{given_initials} {family_text}".strip() if given_initials else family_text
+    initials = given_initials.replace(".", "").replace(" ", "")
+    name = f"{family_text} {initials}".strip() if initials else family_text
     suffix_text = decode_latex_text(strip_outer_braces(suffix))
     if suffix_text:
         name = f"{name}, {suffix_text}"
@@ -730,6 +731,14 @@ class LatexMathParser:
         "\\rightarrow": "\u2192",
         "\\leftarrow": "\u2190",
         "\\Rightarrow": "\u21d2",
+        "\\leftrightarrow": "\u2194",
+        "\\Leftrightarrow": "\u21d4",
+        "\\rightleftharpoons": "\u21CC",  # ⇌
+        "\\leftrightharpoons": "\u21CB",  # ⇋
+        "\\rightharpoonup": "\u21C0",     # ⇀
+        "\\leftharpoonup": "\u21BC",      # ↼
+        "\\rightharpoondown": "\u21C1",   # ⇁
+        "\\leftharpoondown": "\u21BD",    # ↽
         "\\partial": "\u2202",
         "\\nabla": "\u2207",
         "\\top": "\u22a4",
@@ -746,7 +755,25 @@ class LatexMathParser:
         "\\Psi": "\u03a8",
     }
     SPACING_COMMANDS = {"\\,", "\\;", "\\!", "\\:", "\\enspace", "\\quad", "\\qquad", "\\thinspace", "\\medspace"}
-    NOOP_COMMANDS = {"\\limits", "\\nolimits", "\\displaylimits", "\\notag", "\\nonumber"}
+    NOOP_COMMANDS = {
+                    "\\limits", 
+                    "\\nolimits", 
+                    "\\displaylimits", 
+                    "\\notag", 
+                    "\\nonumber",
+                    "\\bigl",
+                    "\\bigr",
+                    "\\Bigl",
+                    "\\Bigr",
+                    "\\biggl",
+                    "\\biggr",
+                    "\\Biggl",
+                    "\\Biggr",
+                    "\\big",
+                    "\\Big",
+                    "\\bigg",
+                    "\\Bigg",
+                    }
 
     def __init__(self, text: str):
         self.tokens = self._tokenize(text)
@@ -2418,10 +2445,20 @@ class DocxTemplateConverter:
                 figure_index += 1
                 image_path = resolve_image_path(self.tex_path.parent, block.path, self.project_root)
                 rel_id = media.add_image(image_path)
-                body.append(self._figure_paragraph(rel_id, image_path, block.width_hint, block.wide))
+                # A wide figure and its caption belong in one floating text box.
+                # The picture itself must be inline INSIDE that box, not a separate anchor.
+                figure = self._figure_paragraph(rel_id, image_path, block.width_hint, False,
+                                                full_width=block.wide)
                 caption_runs = [RunSpec(f"Figure {figure_index}. ", bold=True)]
                 caption_runs.extend(self.inline.to_runs(block.caption.lstrip()))
-                body.append(self._paragraph("PSEFigureAndCaption", caption_runs))
+                caption = self._paragraph("PSEFigureAndCaption", caption_runs)
+                if block.wide:
+                    body.append(self._floating_full_width_content(
+                        "figure", figure=figure, caption=caption,
+                        image_height_emu=compute_image_extent(image_path, block.width_hint, True)[1],
+                    ))
+                else:
+                    body.extend((figure, caption))
             elif isinstance(block, TableBlock):
                 table_index += 1
                 caption_runs = [RunSpec(f"Table {table_index}: ", bold=True)]
@@ -2618,8 +2655,6 @@ class DocxTemplateConverter:
             equation_root = ET.SubElement(paragraph, qn("m", "oMath"))
             self._build_math_node(equation_root, math_node)
         paragraph.append(self._tab_run())
-        paragraph.append(self._tab_run())
-        paragraph.append(self._tab_run())
         paragraph.append(self._tab_text_run(f"({equation_index})"))
         return paragraph
 
@@ -2785,7 +2820,19 @@ class DocxTemplateConverter:
                     run.text = prefix + "\u200b" + re.sub(r"([/.-])(?=.)", r"\1" + "\u200b", identifier)
                 hyperlink = ET.SubElement(p, qn("w", "hyperlink"))
                 hyperlink.set(qn("r", "id"), self._hyperlink_rel(run.hyperlink))
-                hyperlink.append(self._run(run))
+                
+                word_run = self._run(run)
+                
+                rPr = word_run.find(qn("w", "rPr"))
+                if rPr is None:
+                    rPr = ET.Element(qn("w", "rPr"))
+                    word_run.insert(0, rPr)
+                
+                rStyle = ET.Element(qn("w", "rStyle"))
+                rStyle.set(qn("w", "val"), "Hyperlink")
+                rPr.insert(0, rStyle)
+                
+                hyperlink.append(word_run)
             else:
                 p.append(self._run(run))
         return p
@@ -2836,13 +2883,16 @@ class DocxTemplateConverter:
             pPr.append(copy.deepcopy(self.body_section_break))
         return p
 
-    def _figure_paragraph(self, rel_id: str, image_path: Path, width_hint: str | None, wide: bool) -> ET.Element:
+    def _figure_paragraph(self, rel_id: str, image_path: Path, width_hint: str | None, wide: bool, *, full_width: bool = False) -> ET.Element:
         p = copy.deepcopy(self.figure_paragraph_template)
         for child in list(p):
             p.remove(child)
+        pPr = ET.SubElement(p, qn("w", "pPr"))
+        ET.SubElement(pPr, qn("w", "pStyle"), {qn("w", "val"): "PSEFigureAndCaption"})
+        ET.SubElement(pPr, qn("w", "jc"), {qn("w", "val"): "center"})
         run = ET.SubElement(p, qn("w", "r"))
         drawing = ET.SubElement(run, qn("w", "drawing"))
-        width, height = compute_image_extent(image_path, width_hint, wide)
+        width, height = compute_image_extent(image_path, width_hint, wide or full_width)
         
         if wide:
             container = ET.SubElement(drawing, qn("wp", "anchor"))
@@ -2944,33 +2994,65 @@ class DocxTemplateConverter:
                 node.set(edit_attr, secrets.token_hex(4).upper())
 
     def _floating_table(self, caption: ET.Element, table: ET.Element) -> ET.Element:
-        """Reuse the template's editable wide-figure text box, without its sample image."""
+        """Compatibility wrapper: preserve the existing wide-table behavior."""
+        return self._floating_full_width_content("table", caption=caption, table=table)
+
+    def _floating_full_width_content(
+        self, content_type: str, *, caption: ET.Element,
+        table: ET.Element | None = None, figure: ET.Element | None = None,
+        image_height_emu: int | None = None,
+    ) -> ET.Element:
+        """Place a wide table or figure with its caption in one editable Word text box."""
+        if content_type not in {"table", "figure"}:
+            raise ValueError(f"Unknown floating content type: {content_type}")
+        if content_type == "table" and table is None:
+            raise ValueError("Wide table content is missing.")
+        if content_type == "figure" and (figure is None or image_height_emu is None):
+            raise ValueError("Wide figure or its dimensions are missing.")
         if self.table_anchor is None:
-            raise ValueError("The Word template needs a floating text box for page-width tables.")
+            raise ValueError("The Word template needs a floating text box for page-width content.")
         anchor = copy.deepcopy(self.table_anchor)
         for attr in ("anchorId", "editId"):
             anchor.attrib.pop(qn("wp14", attr), None)
         shape_id = self._next_docpr_id()
-        anchor.find("wp:docPr", NS).attrib.update(id=str(shape_id), name=f"Table box {shape_id}")
+        doc_pr = anchor.find("wp:docPr", NS)
+        if doc_pr is None:
+            raise ValueError("Floating text box lacks drawing properties.")
+        doc_pr.attrib.update(id=str(shape_id), name=f"{content_type.title()} box {shape_id}")
         anchor.attrib.update(locked="1", allowOverlap="0", behindDoc="0")
         for axis, align in (("H", "left"), ("V", "top")):
             position = anchor.find(f"wp:position{axis}", NS)
+            if position is None:
+                raise ValueError("Floating text box lacks position properties.")
             position.clear()
             position.set("relativeFrom", "margin")
             ET.SubElement(position, qn("wp", "align")).text = align
-        # Give readers an initial height. Word resizes for wrapped rows and captions.
-        height = round((1.6 + 0.48 * len(table.findall("w:tr", NS))) * EMU_PER_CM)
+        if content_type == "table":
+            height = round((1.6 + 0.48 * len(table.findall("w:tr", NS))) * EMU_PER_CM)
+            elements = [caption, table, ET.Element(qn("w", "p"))]
+        else:
+            # Initial height includes the picture plus a caption allowance.
+            # spAutoFit below allows Word to grow for wrapped captions.
+            height = image_height_emu + round(1.6 * EMU_PER_CM)
+            elements = [figure, caption]
         for path in ("wp:extent", ".//wps:spPr/a:xfrm/a:ext"):
-            anchor.find(path, NS).attrib.update(cx=str(round(17.5 * EMU_PER_CM)), cy=str(height))
+            extent = anchor.find(path, NS)
+            if extent is None:
+                raise ValueError(f"Floating text box lacks {path}.")
+            extent.attrib.update(cx=str(round(17.5 * EMU_PER_CM)), cy=str(height))
         line = anchor.find(".//wps:spPr/a:ln", NS)
         if line is not None:
             line.clear()
             ET.SubElement(line, qn("a", "noFill"))
         props = anchor.find(".//wps:bodyPr", NS)
+        if props is None:
+            raise ValueError("Floating text box lacks body properties.")
         props.attrib.update(lIns="90000", rIns="90000", anchor="t")
         props[:] = [ET.Element(qn("a", "spAutoFit"))]
         content = anchor.find(".//w:txbxContent", NS)
-        content[:] = [caption, table, ET.Element(qn("w", "p"))]
+        if content is None:
+            raise ValueError("Floating text box lacks content container.")
+        content[:] = elements
         paragraph = self._paragraph("PSEText", [])
         drawing = ET.SubElement(ET.SubElement(paragraph, qn("w", "r")), qn("w", "drawing"))
         drawing.append(anchor)
